@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Статистика витрат</title>
+{% include "base_style.html" %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<h1>Статистика витрат</h1>
+<nav><a href="/">Журнал</a> | <a href="/stats">Статистика</a></nav>
+
+<div class="card">
+<p class="total">Усього: {{ '%.2f'|format(total) }} грн ({{ count }} записів)</p>
+<table>
+<tr><th>Категорія</th><th>Записів</th><th class="sum">Сума, грн</th><th class="sum">Частка, %</th><th>ШІ збігся з категорією</th><th class="sum">Середня впевненість ШІ, %</th></tr>
+{% for r in table %}
+<tr><td>{{ r.category }}</td><td>{{ r.count }}</td><td class="sum">{{ '%.2f'|format(r.sum) }}</td><td class="sum">{{ r.share }}</td>
+<td>{{ r.ai_match }}</td><td class="sum">{{ r.confidence if r.confidence is not none else '—' }}</td></tr>
+{% endfor %}
+</table>
+</div>
+
+<div class="card" style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+<div><canvas id="pie"></canvas></div>
+<div><canvas id="bar"></canvas></div>
+</div>
+
+<script>
+const labels = {{ table|map(attribute='category')|list|tojson }};
+const sums = {{ table|map(attribute='sum')|list|tojson }};
+const counts = {{ table|map(attribute='count')|list|tojson }};
+const colors = ['#2563eb','#16a34a','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#64748b'];
+new Chart(document.getElementById('pie'), {type: 'doughnut', data: {labels, datasets: [{data: sums, backgroundColor: colors}]},
+  options: {plugins: {title: {display: true, text: 'Сума витрат за категоріями, грн'}}}});
+new Chart(document.getElementById('bar'), {type: 'bar', data: {labels, datasets: [{label: 'Кількість записів', data: counts, backgroundColor: '#2563eb'}]},
+  options: {plugins: {title: {display: true, text: 'Кількість записів за категоріями'}, legend: {display: false}}, scales: {y: {beginAtZero: true, ticks: {precision: 0}}}}});
+</script>
+</body>
+</html>
