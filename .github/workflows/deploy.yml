@@ -1,0 +1,48 @@
+name: CI/CD — перевірка та розгортання в Cloud Run
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  PROJECT_ID: expensespastukh
+  REGION: europe-central2
+  SERVICE: expenses-app
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Встановлення залежностей
+        run: pip install -r requirements.txt
+      - name: Перевірка модуля ШІ
+        run: |
+          python train_model.py
+          python -c "from ai import classify; print(classify('квиток на потяг до Києва'))"
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Автентифікація в Google Cloud (Workload Identity Federation)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/240045081404/locations/global/workloadIdentityPools/github-pool/providers/github-provider
+          service_account: github-deployer@expensespastukh.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Розгортання в Cloud Run
+        run: |
+          gcloud run deploy $SERVICE --source . --region $REGION --project $PROJECT_ID --allow-unauthenticated --quiet
