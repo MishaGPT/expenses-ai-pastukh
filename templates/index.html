@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Журнал витрат</title>
+<style>
+body { font-family: Arial, sans-serif; max-width: 760px; margin: 30px auto; padding: 0 15px; background: #f3f5f9; color: #222; }
+h1 { text-align: center; color: #1e3a8a; }
+.card { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+form.add { display: grid; grid-template-columns: 1fr 1fr 110px; gap: 8px; }
+input, select { padding: 9px; border: 1px solid #ccc; border-radius: 6px; }
+button { padding: 9px 14px; border: none; border-radius: 6px; cursor: pointer; color: #fff; background: #2563eb; }
+button.del { background: #ef4444; padding: 5px 10px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 8px; border-bottom: 1px solid #eee; text-align: left; font-size: 14px; }
+.sum { text-align: right; font-weight: bold; }
+.total { font-size: 20px; font-weight: bold; color: #1e3a8a; }
+.chips a { display: inline-block; margin: 3px; padding: 4px 10px; border-radius: 12px; background: #e0e7ff; color: #1e3a8a; text-decoration: none; font-size: 13px; }
+.chips a.on { background: #1e3a8a; color: #fff; }
+</style>
+</head>
+<body>
+<h1>Журнал витрат</h1>
+
+<div class="card">
+<form class="add" action="/add" method="post">
+<input name="user_name" placeholder="Ваше ім'я" required>
+<select name="category">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select>
+<input name="amount" type="number" step="0.01" min="0.01" placeholder="Сума, грн" required>
+<input name="description" placeholder="Опис витрати" style="grid-column: span 2">
+<button type="submit">Додати</button>
+</form>
+</div>
+
+<div class="card">
+<div class="chips"><a href="/" class="{{ 'on' if not current }}">Усі</a>{% for c in categories %}<a href="/?category={{ c }}" class="{{ 'on' if current == c }}">{{ c }}</a>{% endfor %}</div>
+<p class="total">Разом: {{ '%.2f'|format(total) }} грн</p>
+{% for c, s in by_cat.items() %}<div>{{ c }}: {{ '%.2f'|format(s) }} грн</div>{% endfor %}
+</div>
+
+<div class="card">
+<table>
+<tr><th>Дата</th><th>Користувач</th><th>Категорія</th><th>Опис</th><th class="sum">Сума, грн</th><th></th></tr>
+{% for e in items %}
+<tr>
+<td>{{ e.created_at.strftime('%d.%m.%Y %H:%M') }}</td><td>{{ e.user_name }}</td><td>{{ e.category }}</td><td>{{ e.description }}</td>
+<td class="sum">{{ '%.2f'|format(e.amount) }}</td>
+<td><form action="/delete/{{ e._id }}" method="post"><button class="del">✖</button></form></td>
+</tr>
+{% else %}
+<tr><td colspan="6" style="text-align:center;color:#888;">Витрат поки немає</td></tr>
+{% endfor %}
+</table>
+</div>
+</body>
+</html>
